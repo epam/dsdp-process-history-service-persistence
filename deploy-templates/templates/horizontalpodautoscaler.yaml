@@ -1,0 +1,23 @@
+{{- if .Values.hpa.enabled }}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "process-history-service-persistence.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{ include "process-history-service-persistence.labels" . | nindent 6 }}
+spec:
+  scaleTargetRef:
+    kind: Deployment
+    name: {{ include "process-history-service-persistence.name" . }}
+    apiVersion: apps/v1
+  minReplicas: {{ .Values.hpa.minReplicas }}
+  maxReplicas: {{ .Values.hpa.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 80
+{{- end }}

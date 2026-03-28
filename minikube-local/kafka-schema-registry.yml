@@ -1,0 +1,91 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: deploy-schema
+  namespace: kafka
+data:
+  deploy_schema.sh: |
+    #!/bin/bash
+
+    while ! curl http://localhost:8081; do
+    sleep 5;
+    done
+
+    curl -X DELETE http://localhost:8081/subjects/audit-events-value
+
+    curl -X POST -H "Content-Type: application/vnd.schemaregistry.v1+json" \
+    --data '{"schema": "{\"type\":\"record\",\"name\":\"AvroAuditEvent\",\"namespace\":\"com.epam.digital.data.platform.starter.audit.model.generated\",\"fields\":[{\"name\":\"request_id\",\"type\":\"string\"},{\"name\":\"application_name\",\"type\":\"string\"},{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"source_system\",\"type\":[\"null\",\"string\"]},{\"name\":\"source_application\",\"type\":[\"null\",\"string\"]},{\"name\":\"source_business_process\",\"type\":[\"null\",\"string\"]},{\"name\":\"source_business_process_definition_id\",\"type\":[\"null\",\"string\"]},{\"name\":\"source_business_process_instance_id\",\"type\":[\"null\",\"string\"]},{\"name\":\"source_business_activity\",\"type\":[\"null\",\"string\"]},{\"name\":\"source_business_activity_id\",\"type\":[\"null\",\"string\"]},{\"name\":\"type\",\"type\":\"string\"},{\"name\":\"timestamp\",\"type\":\"long\",\"logicalType\":\"timestamp-millis\"},{\"name\":\"user_name\",\"type\":[\"null\",\"string\"]},{\"name\":\"user_keycloak_id\",\"type\":[\"null\",\"string\"]},{\"name\":\"user_drfo\",\"type\":[\"null\",\"string\"]},{\"name\":\"context\",\"type\":\"string\",\"default\":\"{}\"}]}"}' \
+    http://localhost:8081/subjects/audit-events-value/versions
+
+    fi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-schema-registry
+  namespace: kafka
+  labels:
+    app: kafka-schema-registry
+spec:
+  selector:
+    matchLabels:
+      app: kafka-schema-registry
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: kafka-schema-registry
+        collect.logs: "plain-text"
+      annotations:
+        sidecar.istio.io/inject: "false"
+    spec:
+      containers:
+        - name: kafka-schema-registry-server
+          image: confluentinc/cp-schema-registry:7.1.10
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - "sh"
+                  - "-c"
+                  - bash /tmp/deploy_schema.sh > /dev/null 2>&1 &
+          volumeMounts:
+            - name: deploy-schema
+              mountPath: /tmp/deploy_schema.sh
+              subPath: deploy_schema.sh
+          ports:
+            - name: schema-registry
+              containerPort: 8081
+              protocol: TCP
+          env:
+            - name: SCHEMA_REGISTRY_HOST_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: SCHEMA_REGISTRY_LISTENERS
+              value: http://0.0.0.0:8081
+            - name: SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS
+              value: my-cluster-kafka-bootstrap:9092
+            - name: SCHEMA_REGISTRY_MASTER_ELIGIBILITY
+              value: "true"
+            - name: SCHEMA_REGISTRY_HEAP_OPTS
+              value: "-Xms512M -Xmx512M"
+      volumes:
+        - name: deploy-schema
+          configMap:
+            name: deploy-schema
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-schema-registry
+  namespace: kafka
+  labels:
+    app: kafka-schema-registry
+spec:
+  ports:
+    - name: schema-registry
+      port: 8081
+  selector:
+    app: kafka-schema-registry

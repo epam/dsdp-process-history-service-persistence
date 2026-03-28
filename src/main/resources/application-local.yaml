@@ -1,0 +1,49 @@
+server:
+  port: 7072
+
+storage:
+  externalContext:
+    service:
+      base-url: http://localhost:8181/v1alpha/applications
+
+keycloak:
+  url: http://localhost:8200
+  system-user:
+    realm: system-user-realm
+    client-id: system-user-client-id
+    client-secret: system-user-client-secret
+
+data-platform:
+  datasource:
+    url: jdbc:postgresql://process_history:5432/process_history
+    username: postgres
+    password: postgres
+  kafka:
+    bootstrap: kafka:9092
+    ssl:
+      enabled: false
+    topic-properties:
+      creation:
+        enabled: false
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+audit:
+  kafka:
+    bootstrap: kafka:9092
+    topic: audit-events
+    schema-registry-url: http://kafka:8081
+    ssl:
+      enabled: false
+
+logging:
+  level:
+    root: "info"
+  pattern:
+    #   Logging patterns inherited from Spring Boot default logging system configuration
+    #   add tracing
+    console: '%d{${LOG_DATEFORMAT_PATTERN}} [trace:%X{traceId}/%X{spanId}/%X{x-request-id}] ${LOG_LEVEL_PATTERN} %pid --- [%15.15t] %-40.40c{1.} : %m%n${LOG_EXCEPTION_CONVERSION_WORD}'

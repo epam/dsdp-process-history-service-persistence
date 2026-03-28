@@ -1,0 +1,84 @@
+management:
+  tracing:
+    baggage:
+      correlation:
+        enabled: true
+        fields: x-request-id
+      remote-fields: x-request-id, x-access-token
+    enabled: true
+    sampling:
+      probability: 1.0
+    propagation:
+      type: ["b3"]
+  endpoints:
+    enabled-by-default: false
+    web:
+      exposure:
+        include: "*"
+    jmx:
+      exposure:
+        exclude: "*"
+  endpoint:
+    health:
+      enabled: true
+      show-details: always
+      group:
+        liveness:
+          include: livenessState, livenessResponseCheck, kafka
+        readiness:
+          include: readinessState, db, kafka
+    loggers:
+      enabled: true
+    prometheus:
+      enabled: true
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+platform:
+  logging:
+    aspect:
+      enabled: false
+
+storage:
+  externalContext:
+    service:
+      base-url: http://application-external-context:8080/v1alpha/applications
+
+spring:
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 10000
+            readTimeout: 60000
+
+probes:
+  liveness:
+    failureThreshold: 10
+
+data-platform:
+  kafka:
+    consumer:
+      enabled: true
+      group-id: process-history-api
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      trusted-packages:
+        - com.epam.digital.data.platform.bphistory.model
+        - com.epam.digital.data.platform.bpm.history.base.dto
+        - com.epam.digital.data.platform.bphistory.persistence.model
+      custom-config:
+        "[spring.deserializer.key.delegate.class]": org.apache.kafka.common.serialization.StringDeserializer
+        "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JsonDeserializer
+        "[isolation.level]": read_committed
+        "[enable.auto.commit]": false
+    topic-properties:
+      creation:
+        enabled: true
+    topics:
+      bpm-history-process: bpm-history-process
+      bpm-history-task: bpm-history-task

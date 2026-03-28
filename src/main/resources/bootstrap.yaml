@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: process-history-service-persistence
+
+logging:
+  config: classpath:log4j2-json-console.xml
+---
+spring:
+  cloud:
+    kubernetes:
+      config:
+        enabled: true
+        paths: /app/config/config.yaml
+        enable-api: false
+      secrets:
+        enabled: true
+        enable-api: false
+        paths:
+          - /app/secrets
+---
+spring:
+  config:
+    activate:
+      on-profile: "local,test"
+  cloud:
+    kubernetes:
+      config:
+        enabled: false
+logging:
+  config: classpath:log4j2-local-console.xml

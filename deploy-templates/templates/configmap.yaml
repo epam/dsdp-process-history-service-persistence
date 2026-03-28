@@ -1,0 +1,93 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "process-history-service-persistence.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "process-history-service-persistence.labels" . | nindent 4 }}
+data:
+  config.yaml: |-
+    {{- if eq .Values.global.deploymentMode "development" }}
+    management:
+      endpoints:
+        web:
+          exposure:
+            include: '*'
+      {{- else }}
+    management:
+      endpoints:
+        web:
+          exposure:
+            include: 'health, prometheus, prometheus-text'
+      {{- end }}
+      otlp:
+        tracing:
+          endpoint: {{ .Values.otelExporter.endpoint }}
+
+    platform:
+      logging:
+        aspect:
+          enabled: {{ .Values.config.logging.aspect.enabled }}
+
+    data-platform:
+      datasource:
+        url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?ApplicationName={{ include "process-history-service-persistence.name" . }}${DB_URL_PROPERTIES}
+        username: ${DB_USERNAME}
+        password: ${DB_PASSWORD}
+      connection-timeout: {{ (index .Values.config "data-platform").datasource.connectionTimeout }}
+      maximum-pool-size: {{ (index .Values.config "data-platform").datasource.maxPoolSize }}
+
+      kafka:
+        bootstrap: ${KAFKA_BOOTSTRAP_SERVERS}
+        topic-properties:
+          creation:
+            num-partitions: {{ .Values.kafka.numPartitions }}
+            replication-factor: {{ .Values.kafka.replicationFactor }}
+        ssl:
+          enabled: {{ .Values.kafka.ssl.enabled }}
+          keystore-certificate: ${KAFKA_USER_KEYSTORE_CERTIFICATE}
+          keystore-key: ${KAFKA_USER_KEYSTORE_KEY}
+          truststore-certificate: ${KAFKA_CLUSTER_TRUSTSTORE}
+          keystore-type: {{ .Values.kafka.ssl.certType }}
+          truststore-type: {{ .Values.kafka.ssl.certType }}
+        topics:
+          bpm-history-process: {{ .Values.clusterName }}-{{ .Release.Namespace }}-bpm-history-process
+          bpm-history-task: {{ .Values.clusterName }}-{{ .Release.Namespace }}-bpm-history-task
+
+    audit:
+      kafka:
+        bootstrap: ${KAFKA_BOOTSTRAP_SERVERS}
+        topic: {{ .Values.clusterName }}-{{ .Release.Namespace }}-audit-events
+        schema-registry:
+          url: {{ .Values.config.audit.kafka.schemaRegistryUrl }}
+          ssl:
+            enabled: {{ .Values.kafka.ssl.enabled }}
+            keystore-certificate: ${SCHEMA_REGISTRY_KEYSTORE_CERTIFICATE}
+            keystore-key: ${SCHEMA_REGISTRY_KEYSTORE_KEY}
+            truststore-certificate: ${SCHEMA_REGISTRY_CLUSTER_TRUSTSTORE}
+        ssl:
+          enabled: {{ .Values.kafka.ssl.enabled }}
+          keystore-certificate: ${KAFKA_USER_KEYSTORE_CERTIFICATE}
+          keystore-key: ${KAFKA_USER_KEYSTORE_KEY}
+          truststore-certificate: ${KAFKA_CLUSTER_TRUSTSTORE}
+
+    storage:
+      externalContext:
+        service:
+          base-url: {{ .Values.config.storage.externalContext.service.baseUrl }}
+
+    spring:
+      cloud:
+        openfeign:
+          client:
+            config:
+              default:
+                connectTimeout: {{ .Values.config.springOpenfeign.default.connectTimeout }}
+                readTimeout: {{ .Values.config.springOpenfeign.default.readTimeout }}
+
+    keycloak:
+      url: {{ .Values.keycloak.url }}
+      system-user:
+        realm: {{ template "keycloak.externalTaskUserTargetRealm" . }}
+        client-id: {{ .Values.keycloak.externalTaskUser.clientId }}
+        client-secret: ${KEYCLOAK_SYSTEM_USER_CLIENT_SECRET}

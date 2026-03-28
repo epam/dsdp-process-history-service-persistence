@@ -1,0 +1,49 @@
+version: '3.1'
+services:
+  process_history:
+    image: postgres:17.7
+    environment:
+      POSTGRES_DB: process_history
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+      - ./docker-local/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  kafka:
+    image: lensesio/fast-data-dev:3.3
+    container_name: kafka
+    ports:
+      - "2181:2181"
+      - "3030:3030"
+      - "8081-8083:8081-8083"
+      - "9581-9585:9581-9585"
+      - "9092:9092"
+
+  keycloak:
+    image: holomekc/wiremock-gui:latest
+    container_name: keycloak
+    ports:
+      - "8200:8080"
+
+  process-history-service-persistence:
+    build: .
+    platform: linux/x86_64
+    container_name: process-history-service-persistence
+    user: root
+    ports:
+      - "7072:7072"
+      - "5005:5005"
+    environment:
+      JAVA_OPTS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005 -Dspring.profiles.active=local"
+      SPRING_CLOUD_BOOTSTRAP_ENABLED: true
+    depends_on:
+      - process_history
+      - kafka
+      - keycloak
+
+volumes:
+  postgres_data:
+    driver: local

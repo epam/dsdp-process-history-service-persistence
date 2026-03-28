@@ -1,0 +1,161 @@
+dnsWildcard: ""
+clusterName: ""
+
+global:
+  deploymentMode: null
+  imageRegistry:
+  imagePullSecrets: []
+
+extraTrafficExcludeOutboundPorts: '9093,5432,9092'
+
+config:
+  logging:
+    aspect:
+      enabled: false
+  audit:
+    kafka:
+      schemaRegistryUrl: ""
+  data-platform:
+    datasource:
+      connectionTimeout: 4000
+      maxPoolSize: 10
+  storage:
+    externalContext:
+      service:
+        baseUrl: http://application-external-context:8080/v1alpha/applications
+  springOpenfeign:
+    default:
+      connectTimeout: 10000
+      readTimeout: 60000
+
+container:
+  extraEnvVars: ""
+  extraVolumes: ""
+  extraVolumeMounts: ""
+
+  livenessProbe: |
+    httpGet:
+      path: /actuator/health/liveness
+      port: {{ .Values.container.port }}
+      httpHeaders:
+        - name: X-B3-Sampled
+          value: "0"
+    failureThreshold: 1
+    initialDelaySeconds: 180
+    periodSeconds: 20
+    successThreshold: 1
+    timeoutSeconds: 5
+  port: 8080
+  readinessProbe: |
+    httpGet:
+      path: /actuator/health/readiness
+      port: {{ .Values.container.port }}
+      httpHeaders:
+        - name: X-B3-Sampled
+          value: "0"
+    failureThreshold: 30
+    initialDelaySeconds: 50
+    periodSeconds: 10
+    successThreshold: 1
+    timeoutSeconds: 1
+  resources:
+    limits: {}
+    requests: {}
+
+postgres:
+  database: "process_history"
+  databaseOverwrite: ""  # If name not <.Values.clusterName>-< .Release.Namespace >-< .Values.postgres.database >
+  integrationSecretName: "postgresql-connection-details"
+  appSecretName: "postgresql-app-secrets"
+  # optianoal parameters if secret does not include connection parameters
+  host: ""
+  port: ""
+
+keycloak:
+  url: ""
+  realms:
+    admin: admin
+  externalTaskUser:
+    clientId: external-task-user
+    secretName: keycloak-client-external-task-user-realm-admin-secret
+
+hpa:
+  enabled: false
+  maxReplicas: 3
+  minReplicas: 1
+
+image:
+  pullPolicy: IfNotPresent
+  pullSecrets:
+    - regcred
+  repository: process-history-service-persistence
+  tag: latest
+
+istio:
+  sidecar:
+    enabled: true
+    resources:
+      limits: {}
+      requests: {}
+
+kafka:
+  bootstrapServers: "kafka.example.com:9093"
+  clusterName: kafka-cluster
+  numPartitions: 15
+  replicationFactor: 1
+  ssl:
+    certType: PEM
+    enabled: true
+  secretName: kafka-tls-pem
+  schemaRegistrySecretName: ""  # [REQUIRED] Secret for kafka schema registry integration
+
+service:
+  port: 8080
+
+serviceAccount:
+  create: true
+
+serviceMonitor:
+  enabled: false
+  interval: 15s
+  scrapePath: /actuator/prometheus
+
+
+dbchecker:
+  enabled: true
+  image:
+    pullPolicy: IfNotPresent
+    repository: busybox
+    tag: 1.32
+  securityContext:
+    allowPrivilegeEscalation: false
+    runAsGroup: 1000
+    runAsNonRoot: true
+    runAsUser: 1000
+
+kafkachecker:
+  enabled: true
+  image:
+    pullPolicy: IfNotPresent
+    repository: busybox
+    tag: 1.32
+  securityContext:
+    allowPrivilegeEscalation: false
+    runAsGroup: 1000
+    runAsNonRoot: true
+    runAsUser: 1000
+
+auditchecker:
+  enabled: true
+  image:
+    pullPolicy: IfNotPresent
+    repository: busybox
+    tag: 1.32
+  securityContext:
+    allowPrivilegeEscalation: false
+    runAsGroup: 1000
+    runAsNonRoot: true
+    runAsUser: 1000
+
+otelExporter:
+  endpoint: "http://jaeger-collector.opentelemetry-operator:4318/v1/traces"

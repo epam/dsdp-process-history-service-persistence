@@ -1,0 +1,34 @@
+global:
+  deploymentMode: development
+
+config:
+  audit:
+    kafka:
+      schemaRegistryUrl: http://kafka-schema-registry.kafka:8081
+
+container:
+  extraEnvVars: |
+    - name: JAVA_OPTS
+      value: ""
+
+postgres:
+  databaseOverwrite: "process_history"
+  appSecretName: "postgresql-app-secrets"
+  host: "process-history-db"
+  port: "5432"
+
+image:
+  pullPolicy: Never
+  repository: process-history-service-persistence
+  tag: latest
+
+istio:
+  sidecar:
+    enabled: false
+
+kafka:
+  bootstrapServers: my-cluster-kafka-bootstrap.kafka:9092
+  clusterName: my-cluster
+  ssl:
+    enabled: false
+  secretName: kafka-secret-stub # Created after bpms installing

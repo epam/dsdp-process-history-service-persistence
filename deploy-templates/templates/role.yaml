@@ -1,0 +1,20 @@
+{{- if eq .Values.framework "operator-sdk" }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+    name: {{ include "process-history-service-persistence.serviceAccountName" . }}-role
+    namespace: {{ .Release.Namespace }}
+    labels:
+      {{- include "process-history-service-persistence.labels" . | nindent 6 }}
+rules:
+    - apiGroups:
+          - ""
+      resources:
+          - configmaps
+          - pods
+      verbs:
+          - create
+          - get
+          - list
+          - delete
+{{- end}}

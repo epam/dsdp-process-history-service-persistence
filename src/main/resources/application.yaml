@@ -1,3 +1,6 @@
+logging:
+  config: classpath:log4j2-json-console.xml
+
 management:
   tracing:
     baggage:
@@ -5,13 +8,18 @@ management:
         enabled: true
         fields: x-request-id
       remote-fields: x-request-id, x-access-token
-    enabled: true
+    export:
+      enabled: true
     sampling:
       probability: 1.0
     propagation:
-      type: ["b3"]
+      produce: [ "w3c", "b3" ]
+      consume: [ "w3c", "b3" ]
+  opentelemetry:
+    enabled: false
   endpoints:
-    enabled-by-default: false
+    access:
+      default: none
     web:
       exposure:
         include: "*"
@@ -20,17 +28,15 @@ management:
         exclude: "*"
   endpoint:
     health:
-      enabled: true
-      show-details: always
+      access: read-only
+      show-details: never
       group:
         liveness:
           include: livenessState, livenessResponseCheck, kafka
         readiness:
-          include: readinessState, db, kafka
-    loggers:
-      enabled: true
+          include: readinessState, db, kafka, kafkaSchemaRegistry
     prometheus:
-      enabled: true
+      access: read-only
   health:
     livenessstate:
       enabled: true
@@ -48,6 +54,8 @@ storage:
       base-url: http://application-external-context:8080/v1alpha/applications
 
 spring:
+  application:
+    name: process-history-service-persistence
   cloud:
     openfeign:
       client:

@@ -31,7 +31,7 @@ import org.awaitility.Durations;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 class HistoryProcessInstanceListenerIT extends BaseKafkaIT {
 
@@ -40,7 +40,7 @@ class HistoryProcessInstanceListenerIT extends BaseKafkaIT {
   @Autowired
   private HistoryProcessRepository repository;
 
-  @MockBean
+  @MockitoBean
   private TraceService traceService;
 
   @BeforeEach
@@ -63,6 +63,34 @@ class HistoryProcessInstanceListenerIT extends BaseKafkaIT {
       var historyTask = savedTask.get();
       assertThat(historyTask.getProcessInstanceId()).isEqualTo(processId);
       assertThat(historyTask.getStartTime()).isEqualTo(startTime);
+    });
+  }
+
+  @Test
+  void testUpdatingHistoryProcessInstance() {
+    var processId = "processId-update";
+    var startTime = LocalDateTime.of(1986, Month.APRIL, 8, 12, 30);
+    var endTime = LocalDateTime.of(1986, Month.APRIL, 8, 13, 0);
+    var topic = kafkaProperties.getTopics().get("bpm-history-process");
+
+    kafkaTemplate.send(topic, createHistoryProcess(processId, startTime));
+
+    await().atMost(Durations.TEN_SECONDS).untilAsserted(() ->
+        assertThat(repository.findById(processId)).isNotEmpty());
+
+    var update = createHistoryProcess(processId, startTime);
+    update.setEndTime(endTime);
+    update.setState("COMPLETED");
+
+    kafkaTemplate.send(topic, update);
+
+    await().atMost(Durations.TEN_SECONDS).untilAsserted(() -> {
+      var savedProcess = repository.findById(processId);
+      assertThat(savedProcess).isNotEmpty();
+      var historyProcess = savedProcess.get();
+      assertThat(historyProcess.getStartTime()).isEqualTo(startTime);
+      assertThat(historyProcess.getEndTime()).isEqualTo(endTime);
+      assertThat(historyProcess.getState()).isEqualTo("COMPLETED");
     });
   }
 

@@ -16,8 +16,8 @@
 
 package com.epam.digital.data.platform.bphistory.persistence.service;
 
-import com.epam.digital.data.platform.storage.form.model.ApplicationStepInfo;
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
+import com.epam.digital.data.platform.model.ApplicationStepInfo;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,7 +62,7 @@ public class ProcessStepStateService {
         .toList();
 
     if (matching.isEmpty()) {
-      log.info("No steps in status {} found for process {}", fromStatus, processInstanceId);
+      log.warn("No steps in status {} found for process {}", fromStatus, processInstanceId);
       return;
     }
 

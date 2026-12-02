@@ -25,17 +25,17 @@ import com.epam.digital.data.platform.bphistory.model.HistoryTask;
 import com.epam.digital.data.platform.bphistory.persistence.config.TestBeansConfig;
 import com.epam.digital.data.platform.bphistory.persistence.repository.HistoryTaskRepository;
 import com.epam.digital.data.platform.bphistory.persistence.repository.entity.BpmHistoryTask;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 
 @SpringBootTest(classes = TaskService.class)
 @Import(TestBeansConfig.class)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 public class TaskServiceTest {
 
   private final String ENTITY_ID = "task-id";
@@ -46,11 +46,8 @@ public class TaskServiceTest {
   @Autowired
   TaskService instance;
 
-  @MockBean
+  @MockitoBean
   HistoryTaskRepository repository;
-
-  @Captor
-  ArgumentCaptor<BpmHistoryTask> captor;
 
   @Test
   void shouldSaveIfNotExistsInDb() {
@@ -62,9 +59,10 @@ public class TaskServiceTest {
   @Test
   void shouldUpdateNewFieldsAndNotModifyUnchanged() {
     when(repository.existsById(ENTITY_ID)).thenReturn(true);
-    when(repository.findById(ENTITY_ID)).thenReturn(Optional.of(old()));
 
-    instance.update(received());
+    ArgumentCaptor<BpmHistoryTask> captor = ArgumentCaptor.forClass(BpmHistoryTask.class);
+
+    instance.update(received(), old());
 
     verify(repository).save(captor.capture());
 

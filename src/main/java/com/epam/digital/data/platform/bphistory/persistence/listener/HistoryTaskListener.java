@@ -39,16 +39,23 @@ public class HistoryTaskListener {
       groupId = "\u0023{kafkaProperties.consumer.groupId}",
       containerFactory = "concurrentKafkaListenerContainerFactory")
   public void save(HistoryTask input) {
-    log.info("Kafka event received");
-    if (input != null) {
-      log.info(
-          "Save Task with id: {}",
-          input.getActivityInstanceId());
-      if(taskService.isExist(input.getActivityInstanceId())) {
-        taskService.update(input);
-      } else {
+    log.debug("Kafka event received, activityInstanceId={}", input != null ? input.getActivityInstanceId() : null);
+    if (input == null) {
+      log.warn("Received null task event, skipping");
+      return;
+    }
+    log.info("Save Task with id: {}", input.getActivityInstanceId());
+    try {
+      var optionalExisting = taskService.getById(input.getActivityInstanceId());
+      if (optionalExisting.isEmpty()) {
         taskService.create(input);
+      } else {
+        taskService.update(input, optionalExisting.get());
       }
+      log.info("Task created/updated with id: {}", input.getActivityInstanceId());
+    } catch (Exception e) {
+      log.error("Failed to save task with id {}: {}", input.getActivityInstanceId(), e.getMessage(), e);
+      throw e;
     }
   }
 }

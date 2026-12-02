@@ -30,7 +30,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.support.serializer.JsonSerializer;
+import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 import org.springframework.kafka.test.EmbeddedKafkaBroker;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.kafka.test.utils.ContainerTestUtils;
@@ -39,9 +39,8 @@ import org.springframework.test.context.ActiveProfiles;
 @SpringBootTest
 @Import(BaseKafkaIT.TestKafkaConfig.class)
 @ActiveProfiles("test")
-@EmbeddedKafka(partitions = 1, brokerProperties = {"listeners=PLAINTEXT://localhost:9092",
-        "port=9092"}, bootstrapServersProperty = "data-platform.kafka.bootstrap")
-@AutoConfigureEmbeddedDatabase(provider = AutoConfigureEmbeddedDatabase.DatabaseProvider.ZONKY)
+@EmbeddedKafka(partitions = 1, bootstrapServersProperty = "data-platform.kafka.bootstrap")
+@AutoConfigureEmbeddedDatabase(provider = AutoConfigureEmbeddedDatabase.DatabaseProvider.EMBEDDED)
 public abstract class BaseKafkaIT {
 
   @Autowired
@@ -73,7 +72,7 @@ public abstract class BaseKafkaIT {
               ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG,
               StringSerializer.class,
               ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG,
-              JsonSerializer.class);
+              JacksonJsonSerializer.class);
       return new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(producerProps));
     }
   }

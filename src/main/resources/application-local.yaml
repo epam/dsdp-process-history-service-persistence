@@ -27,6 +27,8 @@ data-platform:
         enabled: false
 
 management:
+  opentelemetry:
+    enabled: false
   endpoint:
     health:
       probes:
@@ -36,14 +38,12 @@ audit:
   kafka:
     bootstrap: kafka:9092
     topic: audit-events
-    schema-registry-url: http://kafka:8081
+    schema-registry:
+      url: http://kafka:8081
     ssl:
       enabled: false
 
 logging:
   level:
     root: "info"
-  pattern:
-    #   Logging patterns inherited from Spring Boot default logging system configuration
-    #   add tracing
-    console: '%d{${LOG_DATEFORMAT_PATTERN}} [trace:%X{traceId}/%X{spanId}/%X{x-request-id}] ${LOG_LEVEL_PATTERN} %pid --- [%15.15t] %-40.40c{1.} : %m%n${LOG_EXCEPTION_CONVERSION_WORD}'
+  config: classpath:log4j2-local-console.xml

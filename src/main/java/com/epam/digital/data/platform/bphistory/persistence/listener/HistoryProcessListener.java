@@ -19,7 +19,7 @@ package com.epam.digital.data.platform.bphistory.persistence.listener;
 import com.epam.digital.data.platform.bphistory.model.HistoryProcess;
 import com.epam.digital.data.platform.bphistory.persistence.service.ProcessService;
 import com.epam.digital.data.platform.bphistory.persistence.service.ProcessStepStateService;
-import com.epam.digital.data.platform.storage.form.model.ApplicationStepInfo;
+import com.epam.digital.data.platform.model.ApplicationStepInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,18 +47,20 @@ public class HistoryProcessListener {
       groupId = "\u0023{kafkaProperties.consumer.groupId}",
       containerFactory = "concurrentKafkaListenerContainerFactory")
   public void save(HistoryProcess input) {
-    log.info("Kafka event received");
-    if (input != null) {
-      log.info(
-          "Save Process with id: {}",
-          input.getProcessInstanceId());
-      if (processService.isExist(input.getProcessInstanceId())) {
-        processService.update(input);
-      } else {
-        processService.create(input);
-      }
-      updateStepStates(input);
+    log.debug("Kafka event received, processInstanceId={}", input != null ? input.getProcessInstanceId() : null);
+    if (input == null) {
+      log.warn("Received null process event, skipping");
+      return;
     }
+    log.info("Save Process with id: {}", input.getProcessInstanceId());
+    var optionalExisting = processService.getById(input.getProcessInstanceId());
+    if (optionalExisting.isEmpty()) {
+      processService.create(input);
+    } else {
+      processService.update(input, optionalExisting.get());
+    }
+    log.info("Process created/updated with id: {}", input.getProcessInstanceId());
+    updateStepStates(input);
   }
 
   /**

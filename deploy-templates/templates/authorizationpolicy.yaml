@@ -1,0 +1,14 @@
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ include "process-history-service-persistence.name" . }}-deny-all
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "process-history-service-persistence.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "process-history-service-persistence.selectorLabels" . | nindent 6 }}
+  action: DENY
+  rules:
+    - {}

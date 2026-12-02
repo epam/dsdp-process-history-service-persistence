@@ -25,13 +25,11 @@ import com.epam.digital.data.platform.bphistory.model.HistoryProcess;
 import com.epam.digital.data.platform.bphistory.persistence.config.TestBeansConfig;
 import com.epam.digital.data.platform.bphistory.persistence.repository.HistoryProcessRepository;
 import com.epam.digital.data.platform.bphistory.persistence.repository.entity.BpmHistoryProcess;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 
 @SpringBootTest(classes = ProcessService.class)
@@ -46,11 +44,8 @@ public class ProcessServiceTest {
   @Autowired
   ProcessService instance;
 
-  @MockBean
+  @MockitoBean
   HistoryProcessRepository repository;
-
-  @Captor
-  ArgumentCaptor<BpmHistoryProcess> captor;
 
   @Test
   void shouldSaveIfNotExistsInDb() {
@@ -62,10 +57,10 @@ public class ProcessServiceTest {
   @Test
   void shouldUpdateNewFieldsAndNotModifyUnchanged() {
     when(repository.existsById(ENTITY_ID)).thenReturn(true);
-    when(repository.findById(ENTITY_ID)).thenReturn(Optional.of(old()));
 
-    instance.update(received());
+    instance.update(received(), old());
 
+    ArgumentCaptor<BpmHistoryProcess> captor = ArgumentCaptor.forClass(BpmHistoryProcess.class);
     verify(repository).save(captor.capture());
 
     var newValue = captor.getValue();

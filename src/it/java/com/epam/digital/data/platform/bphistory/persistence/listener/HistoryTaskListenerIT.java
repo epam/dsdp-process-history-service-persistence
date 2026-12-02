@@ -31,7 +31,7 @@ import org.awaitility.Durations;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 class HistoryTaskListenerIT extends BaseKafkaIT {
 
@@ -40,7 +40,7 @@ class HistoryTaskListenerIT extends BaseKafkaIT {
   @Autowired
   private HistoryTaskRepository historyTaskRepository;
 
-  @MockBean
+  @MockitoBean
   private TraceService traceService;
 
   @BeforeEach
@@ -63,6 +63,34 @@ class HistoryTaskListenerIT extends BaseKafkaIT {
       var historyTask = savedTask.get();
       assertThat(historyTask.getActivityInstanceId()).isEqualTo(taskId);
       assertThat(historyTask.getStartTime()).isEqualTo(startTime);
+    });
+  }
+
+  @Test
+  void testUpdateHistoryTask() {
+    var taskId = "taskId-update";
+    var startTime = LocalDateTime.of(1986, Month.APRIL, 8, 12, 30);
+    var endTime = LocalDateTime.of(1986, Month.APRIL, 8, 13, 0);
+    var topic = kafkaProperties.getTopics().get("bpm-history-task");
+
+    kafkaTemplate.send(topic, createRequest(taskId, startTime));
+
+    await().atMost(Durations.TEN_SECONDS).untilAsserted(() ->
+        assertThat(historyTaskRepository.findById(taskId)).isNotEmpty());
+
+    var update = createRequest(taskId, startTime);
+    update.setEndTime(endTime);
+    update.setAssignee("testUser");
+
+    kafkaTemplate.send(topic, update);
+
+    await().atMost(Durations.TEN_SECONDS).untilAsserted(() -> {
+      var savedTask = historyTaskRepository.findById(taskId);
+      assertThat(savedTask).isNotEmpty();
+      var historyTask = savedTask.get();
+      assertThat(historyTask.getStartTime()).isEqualTo(startTime);
+      assertThat(historyTask.getEndTime()).isEqualTo(endTime);
+      assertThat(historyTask.getAssignee()).isEqualTo("testUser");
     });
   }
 

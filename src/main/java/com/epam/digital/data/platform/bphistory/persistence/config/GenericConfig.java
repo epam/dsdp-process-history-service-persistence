@@ -17,24 +17,20 @@
 package com.epam.digital.data.platform.bphistory.persistence.config;
 
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.json.JsonMapper;
 
 @Configuration
 public class GenericConfig {
 
   @Bean
-  public ObjectMapper objectMapper() {
-    final var mapper = new ObjectMapper();
-    mapper.registerModule(new JavaTimeModule());
-    mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-    mapper.setSerializationInclusion(Include.NON_NULL);
-    mapper.setDefaultMergeable(Boolean.TRUE);
-    return mapper;
+  public JsonMapper jsonMapper() {
+    return JsonMapper.builder()
+        .changeDefaultPropertyInclusion(incl -> incl.withValueInclusion(Include.NON_NULL))
+        .defaultMergeable(true)
+        .build();
   }
 
   @Bean

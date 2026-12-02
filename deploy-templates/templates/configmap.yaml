@@ -7,22 +7,27 @@ metadata:
     {{- include "process-history-service-persistence.labels" . | nindent 4 }}
 data:
   config.yaml: |-
-    {{- if eq .Values.global.deploymentMode "development" }}
     management:
+      health:
+        schema-registry:
+          url: {{ .Values.config.audit.kafka.schemaRegistryUrl }}
       endpoints:
         web:
           exposure:
-            include: '*'
-      {{- else }}
-    management:
-      endpoints:
-        web:
-          exposure:
-            include: 'health, prometheus, prometheus-text'
-      {{- end }}
-      otlp:
+            include: {{ if eq (default "" .Values.global.deploymentMode) "development" }}'*'{{ else }}'health, prometheus'{{ end }}
+      endpoint:
+        health:
+          show-details: {{ if eq (default "" .Values.global.deploymentMode) "development" }}always{{ else }}when-authorized{{ end }}
+        loggers:
+          access: read-only
+{{- if .Values.jaegerTracing.enabled }}
+      opentelemetry:
+        enabled: true
         tracing:
-          endpoint: {{ .Values.otelExporter.endpoint }}
+          export:
+            otlp:
+              endpoint: {{ .Values.otelExporter.endpoint }}
+{{- end }}
 
     platform:
       logging:
@@ -31,7 +36,7 @@ data:
 
     data-platform:
       datasource:
-        url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?ApplicationName={{ include "process-history-service-persistence.name" . }}${DB_URL_PROPERTIES}
+        url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?ApplicationName={{ include "process-history-service-persistence.name" . }}${DB_URL_PROPERTIES:}
         username: ${DB_USERNAME}
         password: ${DB_PASSWORD}
       connection-timeout: {{ (index .Values.config "data-platform").datasource.connectionTimeout }}
@@ -53,6 +58,8 @@ data:
         topics:
           bpm-history-process: {{ .Values.clusterName }}-{{ .Release.Namespace }}-bpm-history-process
           bpm-history-task: {{ .Values.clusterName }}-{{ .Release.Namespace }}-bpm-history-task
+        consumer:
+          concurrency: {{ .Values.kafka.consumer.concurrency }}
 
     audit:
       kafka:
@@ -78,12 +85,7 @@ data:
 
     spring:
       cloud:
-        openfeign:
-          client:
-            config:
-              default:
-                connectTimeout: {{ .Values.config.springOpenfeign.default.connectTimeout }}
-                readTimeout: {{ .Values.config.springOpenfeign.default.readTimeout }}
+        openfeign: {{- toYaml .Values.config.spring.cloud.openfeign | nindent 10 }}
 
     keycloak:
       url: {{ .Values.keycloak.url }}
@@ -91,3 +93,9 @@ data:
         realm: {{ template "keycloak.externalTaskUserTargetRealm" . }}
         client-id: {{ .Values.keycloak.externalTaskUser.clientId }}
         client-secret: ${KEYCLOAK_SYSTEM_USER_CLIENT_SECRET}
+
+    springdoc:
+      api-docs:
+        enabled: {{ eq .Values.global.deploymentMode "development" }}
+      swagger-ui:
+        enabled: {{ eq .Values.global.deploymentMode "development" }}

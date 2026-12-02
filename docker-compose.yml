@@ -1,7 +1,7 @@
 version: '3.1'
 services:
   process_history:
-    image: postgres:17.7
+    image: postgres:18.4
     environment:
       POSTGRES_DB: process_history
       POSTGRES_USER: postgres
@@ -23,7 +23,7 @@ services:
       - "9092:9092"
 
   keycloak:
-    image: holomekc/wiremock-gui:latest
+    image: holomekc/wiremock-gui:3.13.98
     container_name: keycloak
     ports:
       - "8200:8080"
@@ -38,7 +38,6 @@ services:
       - "5005:5005"
     environment:
       JAVA_OPTS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005 -Dspring.profiles.active=local"
-      SPRING_CLOUD_BOOTSTRAP_ENABLED: true
     depends_on:
       - process_history
       - kafka

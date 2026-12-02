@@ -16,6 +16,9 @@
 
 package com.epam.digital.data.platform.bphistory.persistence.listener;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.epam.digital.data.platform.bphistory.model.HistoryTask;
@@ -23,6 +26,7 @@ import com.epam.digital.data.platform.bphistory.persistence.service.TaskService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -46,5 +50,24 @@ public class HistoryTaskListenerTest {
     listener.save(input);
 
     verify(service).create(input);
+  }
+
+  @Test
+  void shouldSkipSaveWhenInputIsNull() {
+    listener.save(null);
+
+    verify(service, never()).getById(ArgumentMatchers.any());
+  }
+
+  @Test
+  void shouldPropagateExceptionFromService() {
+    var input = new HistoryTask();
+    input.setActivityInstanceId("task-1");
+
+    doThrow(new RuntimeException("DB unavailable"))
+        .when(service).getById("task-1");
+
+    assertThrows(RuntimeException.class, () -> listener.save(input));
+    verify(service).getById("task-1");
   }
 }

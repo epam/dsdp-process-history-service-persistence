@@ -1,12 +1,21 @@
 dnsWildcard: ""
 clusterName: ""
 
+certificate:
+  kafka:
+    enabled: false
+  postgres:
+    enabled: false
+  issuerName: ""
+
+logLevel: info
+
 global:
   deploymentMode: null
   imageRegistry:
   imagePullSecrets: []
 
-extraTrafficExcludeOutboundPorts: '9093,5432,9092'
+extraTrafficExcludeOutboundPorts: ''
 
 config:
   logging:
@@ -23,10 +32,19 @@ config:
     externalContext:
       service:
         baseUrl: http://application-external-context:8080/v1alpha/applications
-  springOpenfeign:
-    default:
-      connectTimeout: 10000
-      readTimeout: 60000
+  spring:
+    cloud:
+      openfeign:
+        client:
+          config:
+            default:
+              connectTimeout: 5000
+              readTimeout: 30000
+        httpclient:
+          hc5:
+            enabled: true
+          maxConnections: 200
+          maxConnectionsPerRoute: 50
 
 container:
   extraEnvVars: ""
@@ -67,6 +85,13 @@ postgres:
   databaseOverwrite: ""  # If name not <.Values.clusterName>-< .Release.Namespace >-< .Values.postgres.database >
   integrationSecretName: "postgresql-connection-details"
   appSecretName: "postgresql-app-secrets"
+  ssl:
+    enabled: false
+    mountPath: /etc/x509/pg
+    defaultMode: 0440
+    caFile: cacert
+    certFile: cert
+    keyFile: key_der
   # optianoal parameters if secret does not include connection parameters
   host: ""
   port: ""
@@ -90,6 +115,7 @@ image:
     - regcred
   repository: process-history-service-persistence
   tag: latest
+  digest: ""
 
 istio:
   sidecar:
@@ -108,6 +134,13 @@ kafka:
     enabled: true
   secretName: kafka-tls-pem
   schemaRegistrySecretName: ""  # [REQUIRED] Secret for kafka schema registry integration
+  consumer:
+    concurrency: 1
+
+networkPolicy:
+  enabled: true
+  ingressFrom: []
+  extraIngressFrom: []
 
 service:
   port: 8080
@@ -119,43 +152,20 @@ serviceMonitor:
   enabled: false
   interval: 15s
   scrapePath: /actuator/prometheus
-
-
-dbchecker:
-  enabled: true
-  image:
-    pullPolicy: IfNotPresent
-    repository: busybox
-    tag: 1.32
-  securityContext:
-    allowPrivilegeEscalation: false
-    runAsGroup: 1000
-    runAsNonRoot: true
-    runAsUser: 1000
-
-kafkachecker:
-  enabled: true
-  image:
-    pullPolicy: IfNotPresent
-    repository: busybox
-    tag: 1.32
-  securityContext:
-    allowPrivilegeEscalation: false
-    runAsGroup: 1000
-    runAsNonRoot: true
-    runAsUser: 1000
-
-auditchecker:
-  enabled: true
-  image:
-    pullPolicy: IfNotPresent
-    repository: busybox
-    tag: 1.32
-  securityContext:
-    allowPrivilegeEscalation: false
-    runAsGroup: 1000
-    runAsNonRoot: true
-    runAsUser: 1000
+  kiali:
+    enabled: false
+    interval: 15s
+    scrapePath: /stats/prometheus
+    port: 15090
 
 otelExporter:
   endpoint: "http://jaeger-collector.opentelemetry-operator:4318/v1/traces"
+
+jaegerTracing:
+  enabled: false
+
+securityContext:
+  fsGroup: 1000
+  runAsGroup: 1000
+  runAsUser: 1000
+  runAsNonRoot: true

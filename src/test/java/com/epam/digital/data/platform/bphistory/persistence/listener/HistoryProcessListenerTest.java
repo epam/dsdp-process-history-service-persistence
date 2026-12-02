@@ -19,7 +19,7 @@ package com.epam.digital.data.platform.bphistory.persistence.listener;
 import com.epam.digital.data.platform.bphistory.model.HistoryProcess;
 import com.epam.digital.data.platform.bphistory.persistence.service.ProcessService;
 import com.epam.digital.data.platform.bphistory.persistence.service.ProcessStepStateService;
-import com.epam.digital.data.platform.storage.form.model.ApplicationStepInfo;
+import com.epam.digital.data.platform.model.ApplicationStepInfo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

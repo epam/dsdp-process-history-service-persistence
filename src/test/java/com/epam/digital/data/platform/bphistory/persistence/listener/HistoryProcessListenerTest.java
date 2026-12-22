@@ -17,9 +17,11 @@
 package com.epam.digital.data.platform.bphistory.persistence.listener;
 
 import com.epam.digital.data.platform.bphistory.model.HistoryProcess;
+import com.epam.digital.data.platform.bphistory.persistence.repository.entity.BpmHistoryProcess;
 import com.epam.digital.data.platform.bphistory.persistence.service.ProcessService;
 import com.epam.digital.data.platform.bphistory.persistence.service.ProcessStepStateService;
 import com.epam.digital.data.platform.model.ApplicationStepInfo;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,9 +29,12 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class HistoryProcessListenerTest {
@@ -69,15 +74,55 @@ public class HistoryProcessListenerTest {
   }
 
   @Test
-  void shouldTransitionSuspendedStepsToPendingWhenProcessIsActive() {
+  void shouldTransitionSuspendedStepsToPendingWhenProcessResumes() {
     var input = new HistoryProcess();
     input.setProcessInstanceId("proc-2");
     input.setState("ACTIVE");
+    var existing = new BpmHistoryProcess();
+    existing.setState("SUSPENDED");
+    when(service.getById("proc-2")).thenReturn(Optional.of(existing));
+    doAnswer(invocation -> {
+      existing.setState(input.getState());
+      return null;
+    }).when(service).update(input, existing);
 
     listener.save(input);
 
-    verify(service).create(input);
+    verify(service).update(input, existing);
     verify(processStepStateService).updateStepsState("proc-2", ApplicationStepInfo.Status.SUSPENDED, ApplicationStepInfo.Status.PENDING);
+  }
+
+  @Test
+  void shouldSkipInitialAndRepeatedActiveEvents() {
+    var input = new HistoryProcess();
+    input.setProcessInstanceId("active-process");
+    input.setState("ACTIVE");
+    var existing = new BpmHistoryProcess();
+    existing.setState("ACTIVE");
+    when(service.getById("active-process"))
+        .thenReturn(Optional.empty(), Optional.of(existing));
+
+    listener.save(input);
+    listener.save(input);
+
+    verify(service).create(input);
+    verify(service).update(input, existing);
+    verifyNoInteractions(processStepStateService);
+  }
+
+  @Test
+  void shouldSkipRepeatedSuspendedEvent() {
+    var input = new HistoryProcess();
+    input.setProcessInstanceId("suspended-process");
+    input.setState("SUSPENDED");
+    var existing = new BpmHistoryProcess();
+    existing.setState("SUSPENDED");
+    when(service.getById("suspended-process")).thenReturn(Optional.of(existing));
+
+    listener.save(input);
+
+    verify(service).update(input, existing);
+    verifyNoInteractions(processStepStateService);
   }
 
   @Test

@@ -4,18 +4,18 @@ Guidance for agentic coding agents operating in this repository.
 
 ## Project Overview
 
-**`process-history-service-persistence`** is a Java 21 / Spring Boot 4.1.x microservice that consumes
+**`process-history-service-persistence`** is a Java 25 / Spring Boot 4.1.x microservice that consumes
 Kafka events from Camunda BPM and persists process/task history to PostgreSQL. It is part of the
 EPAM Digital Data Platform (DIIA) ecosystem.
 
-**Stack:** Java 21, Spring Boot 4.1.x, Spring Data JPA, Spring Kafka, MapStruct, Lombok, Micrometer
+**Stack:** Java 25, Spring Boot 4.1.x, Spring Data JPA, Spring Kafka, MapStruct, Lombok, Micrometer
 Tracing (OpenTelemetry), Feign, Kubernetes/Helm deployment, Jenkins CI.
 
 ---
 
 ## Build & Run Commands
 
-All commands require Maven 3.9+ and Java 21 on `PATH`.
+All commands require Maven 3.9+ and Java 25 on `PATH`.
 
 ```bash
 # Compile
@@ -81,7 +81,7 @@ Kafka Topic
 
 ### Language & Formatting
 
-- **Java 21** features in active use: `var` for local variables, records are not used yet.
+- **Java 25** features in active use: `var` for local variables, records are not used yet.
 - Use `var` for local variable declarations when the type is obvious from the right-hand side.
 - Every source file must start with the Apache 2.0 license header (copy from any existing file).
 - Line length: follow standard Java conventions (~120 chars). No enforced formatter config;

@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: {{ include "process-history-service-persistence.name" . }}
   annotations:
-    configmap.reloader.stakater.com/reload: "process-history-service-persistence-properties"
+    reloader.stakater.com/auto: "true"
   labels:
     {{- include "process-history-service-persistence.labels" . | nindent 4 }}
 spec:
@@ -63,6 +63,10 @@ spec:
           {{- end }}
           terminationMessagePath: /dev/termination-log
           terminationMessagePolicy: File
+          {{- with .Values.container.startupProbe }}
+          startupProbe:
+            {{- tpl . $ | nindent 12 }}
+          {{- end }}
           {{- with .Values.container.livenessProbe }}
           livenessProbe:
             {{- tpl . $ | nindent 12 }}

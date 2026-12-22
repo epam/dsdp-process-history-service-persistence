@@ -7,7 +7,7 @@ management:
       correlation:
         enabled: true
         fields: x-request-id
-      remote-fields: x-request-id, x-access-token
+      remote-fields: x-request-id
     export:
       enabled: true
     sampling:

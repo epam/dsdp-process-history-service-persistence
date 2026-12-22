@@ -17,6 +17,7 @@
 package com.epam.digital.data.platform.bphistory.persistence.listener;
 
 import com.epam.digital.data.platform.bphistory.model.HistoryProcess;
+import com.epam.digital.data.platform.bphistory.persistence.repository.entity.BpmHistoryProcess;
 import com.epam.digital.data.platform.bphistory.persistence.service.ProcessService;
 import com.epam.digital.data.platform.bphistory.persistence.service.ProcessStepStateService;
 import com.epam.digital.data.platform.model.ApplicationStepInfo;
@@ -56,34 +57,32 @@ public class HistoryProcessListener {
     var optionalExisting = processService.getById(input.getProcessInstanceId());
     if (optionalExisting.isEmpty()) {
       processService.create(input);
+      updateStepStates(input, null);
     } else {
-      processService.update(input, optionalExisting.get());
+      var existing = optionalExisting.get();
+      updateStepStates(input, existing);
+      processService.update(input, existing);
     }
     log.info("Process created/updated with id: {}", input.getProcessInstanceId());
-    updateStepStates(input);
   }
 
-  /**
-   * Synchronises External Context step statuses with the incoming process state.
-   * <ul>
-   *   <li>Process becomes {@code SUSPENDED}: PENDING steps → SUSPENDED</li>
-   *   <li>Process becomes {@code ACTIVE} (resumes): SUSPENDED steps → PENDING</li>
-   * </ul>
-   */
-  private void updateStepStates(HistoryProcess input) {
+  private void updateStepStates(HistoryProcess input, BpmHistoryProcess existing) {
     String state = input.getState();
     if (state == null || processStepStateService == null) {
       return;
     }
 
+    var previousState = existing == null ? null : existing.getState();
     String processInstanceId = input.getProcessInstanceId();
     try {
-      if (SUSPENDED.equalsIgnoreCase(state)) {
+      if (SUSPENDED.equalsIgnoreCase(state) && !SUSPENDED.equalsIgnoreCase(previousState)) {
         log.info("Process {} SUSPENDED — transitioning PENDING steps to SUSPENDED", processInstanceId);
-        processStepStateService.updateStepsState(processInstanceId, ApplicationStepInfo.Status.PENDING, ApplicationStepInfo.Status.SUSPENDED);
-      } else if (ACTIVE.equalsIgnoreCase(state)) {
+        processStepStateService.updateStepsState(
+            processInstanceId, ApplicationStepInfo.Status.PENDING, ApplicationStepInfo.Status.SUSPENDED);
+      } else if (ACTIVE.equalsIgnoreCase(state) && SUSPENDED.equalsIgnoreCase(previousState)) {
         log.info("Process {} ACTIVE — transitioning SUSPENDED steps back to PENDING", processInstanceId);
-        processStepStateService.updateStepsState(processInstanceId, ApplicationStepInfo.Status.SUSPENDED, ApplicationStepInfo.Status.PENDING);
+        processStepStateService.updateStepsState(
+            processInstanceId, ApplicationStepInfo.Status.SUSPENDED, ApplicationStepInfo.Status.PENDING);
       }
     } catch (Exception e) {
       log.error("Failed to update step states for process {} with state {}: {}",
